@@ -1,0 +1,53 @@
+# Конфігурація нечіткого контролера експозиції камери БПЛА (Варіант 11)
+
+inputs:
+  illuminance:                       # Вхід 1: освітленість сенсора, лк
+    universe: [0.0, 10000.0]
+    terms:
+      Dark:       {type: trapezoidal, params: [0, 0, 300, 1000]}
+      Dim:        {type: triangular,  params: [300, 1500, 3000]}
+      Normal:     {type: triangular,  params: [1500, 4000, 7000]}
+      Bright:     {type: triangular,  params: [4000, 7000, 9500]}
+      VeryBright: {type: trapezoidal, params: [7000, 9500, 10000, 10000]}
+  contrast:                          # Вхід 2: контрастність кадру, %
+    universe: [0.0, 100.0]
+    terms:
+      Low:    {type: trapezoidal, params: [0, 0, 20, 40]}
+      Medium: {type: triangular,  params: [25, 50, 75]}
+      High:   {type: trapezoidal, params: [60, 80, 100, 100]}
+
+output:                              # Вихід: знаменник витримки, витримка = 1/D секунд
+  name: shutter_denominator
+  universe: [30.0, 10000.0]
+  grid_points: 2000                  # дискретизація універсальної множини для центроїда
+  terms:
+    VeryLong:  {type: trapezoidal, params: [30, 30, 60, 120]}
+    Long:      {type: triangular,  params: [60, 125, 250]}
+    Medium:    {type: triangular,  params: [200, 500, 1000]}
+    Short:     {type: triangular,  params: [800, 2000, 4000]}
+    VeryShort: {type: trapezoidal, params: [3000, 6000, 10000, 10000]}
+
+rules:                               # IF illuminance є X AND contrast є Y THEN shutter є Z
+  - [Dark, Low, VeryLong]
+  - [Dark, Medium, VeryLong]
+  - [Dark, High, Long]
+  - [Dim, Low, Long]
+  - [Dim, Medium, Long]
+  - [Dim, High, Medium]
+  - [Normal, Low, Medium]
+  - [Normal, Medium, Medium]
+  - [Normal, High, Short]
+  - [Bright, Low, Short]
+  - [Bright, Medium, Short]
+  - [Bright, High, VeryShort]
+  - [VeryBright, Low, VeryShort]
+  - [VeryBright, Medium, VeryShort]
+  - [VeryBright, High, VeryShort]
+
+experiment:
+  test_case: {illuminance: 2500.0, contrast: 35.0}
+  fit_grid: [41, 21]          # сітка для підгонки консеквентів TSK
+  validation_grid: [81, 41]   # незалежна сітка для оцінки похибки TSK
+  sweep_contrast: 50.0        # контрастність для дослідження гладкості
+  sweep_step: 100.0           # крок освітленості, лк
+  timing_repeats: 500         # повторів для усереднення часу виводу
